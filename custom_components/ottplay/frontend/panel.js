@@ -2,10 +2,11 @@
  * OTTPlay sidebar panel.
  *
  * One independent player instance per configured player, rendered in a frame.
- * The panel only ever exchanges catalogue metadata with Home Assistant; the
- * frame loads the player's own embed route and receives the control-server
- * address and token over the documented postMessage bridge, so no credential
- * appears in a URL, a log, or the parent document.
+ * The panel only ever exchanges catalogue metadata with Home Assistant: the
+ * frame loads the player's own embed route and is configured in that player's
+ * own settings screen, so its profile stays its own and no credential appears
+ * in a URL, a log, or the parent document. The only bridge request the panel
+ * sends is a channel selection.
  */
 
 const PANEL = "ottplay-panel";
@@ -81,6 +82,8 @@ class OttplayPanel extends HTMLElement {
     this._current = null;
     this._playerId = "";
     this._frameReady = false;
+    this._frameUrl = "";
+    this._queued = null;
     this._pending = new Map();
     this._sequence = 0;
     this._origin = "";
@@ -103,9 +106,7 @@ class OttplayPanel extends HTMLElement {
   }
 
   disconnectedCallback() {
-    this._pending.forEach((entry) => clearTimeout(entry.timer));
-    this._pending.clear();
-    this._frameReady = false;
+    this._forgetFrame();
     if (this._onMessage) window.removeEventListener("message", this._onMessage);
     this._started = false;
   }
@@ -127,9 +128,9 @@ class OttplayPanel extends HTMLElement {
     };
     $("search").oninput = () => this._renderChannels();
     this._frame = $("frame");
-    this._frame.onload = () => {
-      this._frameReady = false;
-    };
+    // Each load is a fresh document: nothing that the previous one announced
+    // or was asked still applies.
+    this._frame.onload = () => this._forgetFrame();
     this._onMessage = (event) => this._handleMessage(event);
     window.addEventListener("message", this._onMessage);
     this._loadPlayers();
@@ -210,7 +211,6 @@ class OttplayPanel extends HTMLElement {
       return;
     }
     if (reset) {
-      this._frameReady = false;
       const saved = this._readSaved();
       const match = this._channels.find((row) => String(row.id) === saved);
       this._select(match || this._channels[0], false);
@@ -306,12 +306,28 @@ class OttplayPanel extends HTMLElement {
       );
       return;
     }
-    if (!frame.src) {
+    // Switching players must load the new instance's route. Reusing the frame
+    // would leave the old origin loaded while the panel validated against the
+    // new one, so replies would be dropped and playback sent to the wrong frame.
+    if (this._frameUrl !== this._channelsUrl) {
+      this._forgetFrame();
       frame.src = this._channelsUrl;
+      this._frameUrl = this._channelsUrl;
       this._setOriginHint();
     }
     frame.hidden = false;
     placeholder.hidden = true;
+  }
+
+  /** Drop readiness and in-flight requests bound to the previous document. */
+  _forgetFrame() {
+    this._pending.forEach((entry) => {
+      clearTimeout(entry.timer);
+      entry.reject(new Error("The player frame was replaced"));
+    });
+    this._pending.clear();
+    this._frameReady = false;
+    this._queued = null;
   }
 
   _showPlaceholder(title, text) {
@@ -370,16 +386,20 @@ class OttplayPanel extends HTMLElement {
       this._toggleFullscreen();
       return;
     }
-    if (data.event === "playback" || data.event === "status") {
-      return;
-    }
     if (data.channel !== BRIDGE_CHANNEL || typeof data.id !== "string") return;
     const entry = this._pending.get(data.id);
     if (!entry) return;
     this._pending.delete(data.id);
     clearTimeout(entry.timer);
     if (data.ok === true) entry.resolve(data.result);
-    else entry.reject(new Error(String(data.error || "request failed")));
+    else {
+      // Branch on the stable code; the player's message is a courtesy.
+      const reason =
+        typeof data.message === "string" && data.message
+          ? data.message
+          : String(data.error || "request failed");
+      entry.reject(new Error(reason));
+    }
   }
 
   _request(op, params) {

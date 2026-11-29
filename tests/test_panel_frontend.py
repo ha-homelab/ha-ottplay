@@ -74,3 +74,34 @@ def test_playback_failures_surface_instead_of_becoming_unhandled_rejections():
     # Every bridge request is awaited through _play, which reports the failure.
     assert 'this._request("playChannel"' in source
     assert "could not open this channel" in source
+
+
+def test_switching_players_reloads_the_frame_and_drops_the_old_document():
+    source = PANEL_JS.read_text()
+    # A reused frame would keep the previous origin loaded while the panel
+    # validated replies against the new one.
+    assert "this._frameUrl !== this._channelsUrl" in source
+    assert "this._frameUrl = this._channelsUrl" in source
+    # Readiness, queued playback and in-flight requests belong to one document.
+    assert "_forgetFrame()" in source
+    assert "The player frame was replaced" in source
+    assert "this._frame.onload = () => this._forgetFrame()" in source
+
+
+def test_panel_never_sends_credentials_over_the_bridge():
+    source = PANEL_JS.read_text()
+    # No bridge operation that would carry a token, and no token-shaped field.
+    assert '_request("configure"' not in source
+    assert '"configure"' not in source
+    assert "token:" not in source
+    # The only operation the panel posts is a channel selection.
+    ops = re.findall(r'_request\("([A-Za-z]+)"', source)
+    assert ops == ["playChannel"], ops
+
+
+def test_failure_message_is_shown_but_the_code_stays_authoritative():
+    source = PANEL_JS.read_text()
+    # The bridge sends a stable code plus an optional human message.
+    assert "data.message" in source
+    assert "data.error" in source
+    assert "request failed" in source
