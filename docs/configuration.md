@@ -65,6 +65,14 @@ Channel names and numbers come from the player-owned `epg_catalog` receipt, whic
 this release adds to the granted actions. The panel never receives the operator
 token, a provider stream URL or a screenshot.
 
+Because the framed instance is a separate player, it is connected on the
+player's own page: the frame loads that instance's embed route, and its own
+settings screen inside the frame takes the control-server address and token
+once. That instance stores them in its own namespace and keeps its own profile,
+so it does not change the television's settings. This is why the integration has
+no credential relay and no "Connect" button: a token never travels through Home
+Assistant's frontend.
+
 ## Troubleshooting
 
 - **Cannot connect:** verify the URL from HA's network, its path prefix, DNS,

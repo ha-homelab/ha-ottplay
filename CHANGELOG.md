@@ -9,6 +9,7 @@
 - Add the `ottplay/players`, `ottplay/catalog`, `ottplay/search` and `ottplay/panel_config` WebSocket commands. They return catalogue metadata and the embed URL only; the operator token, provider stream URLs and screenshots never reach the browser.
 - Add read-only channel browsing from the player's `epg_catalog` receipt, with a bounded M3U fallback parsed inside Home Assistant. A configured playlist supplies names and numbers; its stream URLs are never proxied or returned.
 - Report the exact Home Assistant origin the player must allow through `--embed-ancestor`. Framing fails closed when the player does not allow that origin, and an HTTPS Home Assistant page will not frame an HTTP player.
+- Reload the frame when the selected player changes, so replies and playback always belong to the instance on screen. A refusal from the player keeps its stable code and now also carries the player's own reason, which the panel shows.
 
 ### Compatibility
 
