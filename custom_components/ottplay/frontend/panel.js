@@ -66,7 +66,7 @@ class OttplayPanel extends HTMLElement {
       `</aside>` +
       `<section class="stage">` +
       `<div class="placeholder" id="placeholder">` +
-      `<h2>No player framed yet</h2>` +
+      `<h2 id="placeholder-title">No player framed yet</h2>` +
       `<p id="placeholder-text">Add a player address in the integration options to frame it here.</p>` +
       `<p class="hint" id="origin-hint" hidden></p>` +
       `</div>` +
@@ -306,6 +306,17 @@ class OttplayPanel extends HTMLElement {
       );
       return;
     }
+    // A mixed-content frame is blocked by the browser before the player ever
+    // sees a request, so report it instead of showing an empty box.
+    if (this._isMixedContent()) {
+      this._showPlaceholder(
+        "Player address blocked",
+        "This Home Assistant page is served over HTTPS, so the browser refuses to " +
+          "frame an HTTP player. Serve the player over HTTPS too, or open Home " +
+          "Assistant over HTTP on a trusted network."
+      );
+      return;
+    }
     // Switching players must load the new instance's route. Reusing the frame
     // would leave the old origin loaded while the panel validated against the
     // new one, so replies would be dropped and playback sent to the wrong frame.
@@ -317,6 +328,18 @@ class OttplayPanel extends HTMLElement {
     }
     frame.hidden = false;
     placeholder.hidden = true;
+  }
+
+  /** True when this page is HTTPS and the player is plain HTTP. */
+  _isMixedContent() {
+    let target;
+    try {
+      target = new URL(this._channelsUrl).protocol;
+    } catch (_error) {
+      return false;
+    }
+    const page = window.location && window.location.protocol;
+    return page === "https:" && target === "http:";
   }
 
   /** Drop readiness and in-flight requests bound to the previous document. */
@@ -332,6 +355,8 @@ class OttplayPanel extends HTMLElement {
 
   _showPlaceholder(title, text) {
     const placeholder = this.shadowRoot.getElementById("placeholder");
+    const heading = this.shadowRoot.getElementById("placeholder-title");
+    if (heading && title) heading.textContent = title;
     placeholder.hidden = false;
     this.shadowRoot.getElementById("placeholder-text").textContent = text;
     this._frame.hidden = true;
@@ -341,7 +366,9 @@ class OttplayPanel extends HTMLElement {
   _setOriginHint() {
     const hint = this.shadowRoot.getElementById("origin-hint");
     const parts = [];
-    if (this._channelsUrl) {
+    // A mixed-content refusal is explained in the placeholder; repeating the
+    // player address next to it would suggest the address is usable.
+    if (this._channelsUrl && !this._isMixedContent()) {
       try {
         parts.push("Player address: " + new URL(this._channelsUrl).origin);
       } catch (_error) {

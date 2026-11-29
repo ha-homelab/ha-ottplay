@@ -30,6 +30,14 @@ the player's documented `postMessage` bridge, never through a URL. Framing works
 only when the player's `--embed-ancestor` allowlist contains the HA origin, which
 the panel reports verbatim.
 
+Home Assistant installs no `Content-Security-Policy` on its responses, so framing
+a player needs no permission on the Home Assistant side. The only server-supplied
+framing header, `X-Frame-Options: SAMEORIGIN`, governs who may frame Home
+Assistant. The constraint that matters is the player's own `frame-ancestors`,
+which the panel reports as a single origin. When the Home Assistant page is HTTPS
+and the player is HTTP, the browser refuses the frame before any request; the
+panel detects the mismatch and explains it rather than rendering a blank frame.
+
 The integration deliberately has no `media_source` platform: `async_resolve_media`
 must return a playable stream URL, and this protocol intentionally never exposes
 one. Framing the player's own page is the only honest way to show video.
