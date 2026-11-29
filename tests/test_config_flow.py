@@ -136,3 +136,49 @@ async def test_scoped_offline_flow_validates_acceptance_without_polling(hass):
             {"url": "https://control.example", "token": "a" * 32, "devices": "offline"},
         )
         assert result["reason"] == "already_configured"
+
+
+async def test_panel_options_are_validated_and_stored(hass):
+    await bootstrap(hass)
+    with (
+        patch("custom_components.ottplay.config_flow.async_get_clientsession", return_value=None),
+        patch("custom_components.ottplay.api.OttplayClient.async_devices", return_value=[]),
+        patch("custom_components.ottplay.api.OttplayClient.async_validate", return_value=None),
+        patch("custom_components.ottplay.async_setup_entry", return_value=True),
+    ):
+        flow = await hass.config_entries.flow.async_init("ottplay", context={"source": "user"})
+        result = await hass.config_entries.flow.async_configure(
+            flow["flow_id"],
+            {
+                "url": "http://control.example",
+                "token": "a" * 32,
+                "devices": "kitchen",
+                "embed_urls": "kitchen=https://tv.local:8443/",
+                "m3u_source": "https://playlist.local/list.m3u",
+            },
+        )
+        assert result["type"] == "create_entry"
+        data = result["data"]
+        # The stored form is canonical, so re-editing shows the same values.
+        assert data["embed_urls"] == "kitchen=https://tv.local:8443"
+        assert data["m3u_source"] == "https://playlist.local/list.m3u"
+
+        flow = await hass.config_entries.flow.async_init("ottplay", context={"source": "user"})
+        for field in (
+            {"embed_urls": "kitchen=ftp://tv.local"},
+            {"embed_urls": "kitchen"},
+            {"embed_urls": "kitchen=https://user:pw@tv.local"},
+            {"embed_urls": "kitchen=https://tv.local,kitchen=https://other.local"},
+            {"embed_urls": "bad/id=https://tv.local"},
+            {"m3u_source": "not a url"},
+        ):
+            result = await hass.config_entries.flow.async_configure(
+                flow["flow_id"],
+                {
+                    "url": "http://control.example",
+                    "token": "a" * 32,
+                    "devices": "kitchen",
+                    **field,
+                },
+            )
+            assert result["errors"] == {"base": "invalid_input"}, field

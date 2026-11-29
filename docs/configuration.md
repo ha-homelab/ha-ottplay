@@ -36,6 +36,35 @@ requires `admin_token`. It discovers registrations rather than scanning your LAN
 Do not use a per-player token: those authorize the opposite direction of traffic.
 Names can be edited in Home Assistant's entity/device settings without changing IDs.
 
+## Sidebar panel and embedded player
+
+The integration adds an **OTTPlay** sidebar panel. It lists the channels a
+player reports and frames that player's own page, so viewing does not depend on
+the television. Each framed instance is independent: it keeps its own device
+identity, playlist and profile on the player origin, so it registers as its own
+device on the controller and never mirrors the physical TV.
+
+Two optional fields control this:
+
+- **Player addresses** — one `player-id=https://host:port` pair per player, where
+  `player-id` is the same ID used above. The address is the player's own origin,
+  not the control server. Only HTTP(S) origins without credentials are accepted,
+  and the value is stored without a trailing slash.
+- **Playlist** — an HTTP(S) M3U URL used only when a player reports no channel
+  catalogue of its own. Nothing in the playlist is proxied through Home
+  Assistant; it supplies names and numbers for the channel list.
+
+The panel shows the Home Assistant origin that must be allowed by the player.
+Start the player with `--embed-ancestor <origin>` (repeat up to 8 times) so the
+frame can load. A browser blocks a frame when the player does not allow that
+origin; the panel reports this rather than guessing or widening the allowlist.
+An HTTPS Home Assistant page cannot frame an HTTP player, so use HTTPS for both
+or open Home Assistant over HTTP on a trusted network.
+
+Channel names and numbers come from the player-owned `epg_catalog` receipt, which
+this release adds to the granted actions. The panel never receives the operator
+token, a provider stream URL or a screenshot.
+
 ## Troubleshooting
 
 - **Cannot connect:** verify the URL from HA's network, its path prefix, DNS,
@@ -51,6 +80,10 @@ Names can be edited in Home Assistant's entity/device settings without changing 
 - **Timeout after pressing a button:** do not blindly repeat it. It may already
   have been applied. Wait for the next state observation.
 - **No current title or artwork:** the current protocol does not report these fields.
+- **Blank or blocked frame:** start the player with `--embed-ancestor` set to the
+  exact origin the panel prints. Mixed HTTP/HTTPS is refused by the browser.
+- **Empty channel list:** the player reported no catalogue. Open the player once
+  on its own address, grant `epg_catalog` to the operator token, or set a playlist.
 
 Removing the integration deletes its HA configuration and entities; it does not
 unregister the player from the controller. Revoke its dedicated operator on the
