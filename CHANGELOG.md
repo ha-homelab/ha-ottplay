@@ -1,5 +1,27 @@
 # Changelog
 
+## [Unreleased]
+
+### Viewing surface
+
+- Add an **OTTPlay** sidebar panel that lists a player's channels and frames that player's own `/embed/<instance>/` page, so viewing no longer depends on the television. Each framed instance is independent: it keeps its own storage namespace, device identity and profile on the player origin, so it registers as its own device instead of mirroring the TV.
+- Add two optional configuration fields. **Player addresses** maps each player ID to the player's own HTTP(S) origin; **playlist** is an optional M3U URL used only when a player reports no channel catalogue. Both are validated before an entry is created and stored in a canonical form.
+- Add the `ottplay/players`, `ottplay/catalog`, `ottplay/search` and `ottplay/panel_config` WebSocket commands. They return catalogue metadata and the embed URL only; the operator token, provider stream URLs and screenshots never reach the browser.
+- Add read-only channel browsing from the player's `epg_catalog` receipt, with a bounded M3U fallback parsed inside Home Assistant. A configured playlist supplies names and numbers; its stream URLs are never proxied or returned.
+- Report the exact Home Assistant origin the player must allow through `--embed-ancestor`. Framing fails closed when the player does not allow that origin, and an HTTPS Home Assistant page will not frame an HTTP player.
+
+### Compatibility
+
+- `epg_catalog` is added to the documented action grants. A scoped operator token needs that grant for channel lists; administrator tokens already have it. A token without it still works for control and shows an empty channel list.
+- No entity IDs, dashboards or existing entries change. The panel appears after a Home Assistant restart, and one entry unloading no longer removes the sidebar while another entry is still loaded.
+
+### Upgrade
+
+Install the updated integration through HACS or replace only
+`custom_components/ottplay` with the manual release archive, then restart Home
+Assistant Core. Start each player with `--embed-ancestor <origin>` using the
+origin the panel prints. No new credentials are stored in Home Assistant.
+
 ## [0.1.1]
 
 - Keep the last observed player state while confirming volume, playback and remote commands, avoiding false `unavailable` transitions and disappearing dashboard cards.
