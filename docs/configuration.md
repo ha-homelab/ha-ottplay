@@ -58,7 +58,17 @@ The panel shows the Home Assistant origin that must be allowed by the player.
 Start the player with `--embed-ancestor <origin>` (repeat up to 8 times) so the
 frame can load. A browser blocks a frame when the player does not allow that
 origin; the panel reports this rather than guessing or widening the allowlist.
-An HTTPS Home Assistant page cannot frame an HTTP player, so use HTTPS for both
+The order of the values does not matter: the player sends its readiness
+announcement to each allowed origin and answers on the origin that asked.
+
+Home Assistant does not send a `Content-Security-Policy`, so the integration
+needs no permission to frame a player. Its `X-Frame-Options: SAMEORIGIN` header
+controls who may frame Home Assistant; it does not restrict what Home Assistant
+may frame.
+
+An HTTPS Home Assistant page cannot frame an HTTP player, because the browser
+blocks mixed content before the player receives a request. The panel detects
+that case and explains it instead of showing an empty frame. Use HTTPS for both,
 or open Home Assistant over HTTP on a trusted network.
 
 Channel names and numbers come from the player-owned `epg_catalog` receipt, which

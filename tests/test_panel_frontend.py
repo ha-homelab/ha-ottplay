@@ -105,3 +105,21 @@ def test_failure_message_is_shown_but_the_code_stays_authoritative():
     assert "data.message" in source
     assert "data.error" in source
     assert "request failed" in source
+
+
+def test_mixed_content_is_explained_instead_of_showing_an_empty_frame():
+    source = PANEL_JS.read_text()
+    # A browser blocks this before the player sees a request, so the panel must
+    # say so rather than render a blank box.
+    assert "_isMixedContent" in source
+    assert 'page === "https:" && target === "http:"' in source
+    assert "Player address blocked" in source
+    assert "Serve the player over HTTPS" in source
+
+
+def test_placeholder_title_is_applied():
+    source = PANEL_JS.read_text()
+    # Every call site passes a heading; the setter must actually use it.
+    assert 'id="placeholder-title"' in source
+    assert 'getElementById("placeholder-title")' in source
+    assert "heading.textContent = title" in source
