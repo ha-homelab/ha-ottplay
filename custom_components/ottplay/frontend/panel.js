@@ -176,6 +176,12 @@ class OttplayPanel extends HTMLElement {
 
   // --- channels ----------------------------------------------------------
 
+  /** The configured embed address for a player, from the list the panel loaded. */
+  _playerUrl(playerId) {
+    const row = this._players.find((player) => player.id === playerId);
+    return row && typeof row.url === "string" ? row.url : "";
+  }
+
   async _loadChannels(reset) {
     const token = ++this._loadToken;
     const player = this._playerId;
@@ -186,13 +192,21 @@ class OttplayPanel extends HTMLElement {
       result = await this._hass.callWS({ type: "ottplay/catalog", player });
     } catch (error) {
       if (token !== this._loadToken) return;
-      this._setNotice(
-        "Channels are unavailable: " + this._message(error),
-        true
-      );
+      this._setNotice("Channels are unavailable: " + this._message(error), true);
+      // A player that has never been configured cannot report a catalogue. Its
+      // embed route is still the place to configure it, and the route was
+      // validated when the entry was saved, so frame it and say why the list
+      // is empty.
+      this._channelsUrl = this._playerUrl(player);
+      if (this._channelsUrl) {
+        this._channels = [];
+        this._renderChannels();
+        this._showFrame();
+        return;
+      }
       this._showPlaceholder(
         "Player not browsable here",
-        "The player reported no channel catalogue. Confirm the control-server token or a playlist source."
+        "The player reported no channel catalogue and has no address to frame."
       );
       return;
     }
@@ -203,10 +217,18 @@ class OttplayPanel extends HTMLElement {
     this._channelsUrl = typeof result.url === "string" ? result.url : "";
     this._renderChannels();
     if (!this._channels.length) {
+      // A freshly framed instance has no catalogue until it is configured on
+      // its own profile. Frame it anyway, otherwise the only way to configure
+      // it would be a separate browser tab and the panel could never be used.
+      if (this._channelsUrl) {
+        this._showFrame();
+        this._setNotice("This player instance has no channels yet. Configure it here.");
+        return;
+      }
       this._setNotice("This player reported no channels.");
       this._showPlaceholder(
         "No channels",
-        "The player has no catalogue yet. Open the player once on its own address, then reload."
+        "The player has no catalogue and no address to frame."
       );
       return;
     }

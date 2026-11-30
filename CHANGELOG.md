@@ -6,6 +6,11 @@
 
 - Add an **OTTPlay** sidebar panel that lists a player's channels and frames that player's own `/embed/<instance>/` page, so viewing no longer depends on the television. Each framed instance is independent: it keeps its own storage namespace, device identity and profile on the player origin, so it registers as its own device instead of mirroring the TV.
 - Add two optional configuration fields. **Player addresses** maps each player ID to the player's own HTTP(S) origin; **playlist** is an optional M3U URL used only when a player reports no channel catalogue. Both are validated before an entry is created and stored in a canonical form.
+- Frame a player even when it has no catalogue yet. A freshly framed instance has never been
+  configured on its own profile, so it reports no channels and the previous build replaced the
+  frame with a placeholder. That left no way to configure the instance from Home Assistant, and
+  a catalogue error hid the player the same way. The panel now frames the validated embed
+  address in both cases and explains why the list is empty.
 - Add the `ottplay/players`, `ottplay/catalog`, `ottplay/search` and `ottplay/panel_config` WebSocket commands. They return catalogue metadata and the embed URL only; the operator token, provider stream URLs and screenshots never reach the browser.
 - Add read-only channel browsing from the player's `epg_catalog` receipt, with a bounded M3U fallback parsed inside Home Assistant. A configured playlist supplies names and numbers; its stream URLs are never proxied or returned.
 - Report the exact Home Assistant origin the player must allow through `--embed-ancestor`. Framing fails closed when the player does not allow that origin, and an HTTPS Home Assistant page will not frame an HTTP player.

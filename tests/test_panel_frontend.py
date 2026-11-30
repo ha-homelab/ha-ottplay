@@ -123,3 +123,21 @@ def test_placeholder_title_is_applied():
     assert 'id="placeholder-title"' in source
     assert 'getElementById("placeholder-title")' in source
     assert "heading.textContent = title" in source
+
+
+def test_an_unconfigured_instance_is_still_framed():
+    source = PANEL_JS.read_text()
+    # A new instance has no catalogue until it is configured on its own profile.
+    # Refusing to frame it would leave no way to configure it from the panel.
+    assert "_playerUrl(playerId)" in source
+    assert "this._channelsUrl = this._playerUrl(player)" in source
+    assert "Configure it here" in source
+
+
+def test_a_catalogue_failure_frames_the_player_instead_of_hiding_it():
+    source = PANEL_JS.read_text()
+    marker = 'this._setNotice("Channels are unavailable: "'
+    assert marker in source
+    tail = source.split(marker, 1)[1][:600]
+    # The error path must reach the frame, not stop at a placeholder.
+    assert "_showFrame()" in tail
