@@ -159,3 +159,14 @@ def test_panel_fills_the_viewport_instead_of_shrink_wrapping_its_content():
     # Flex children must be allowed to shrink below their content size.
     assert "min-height:0" in re.search(r"\.body\{([^}]*)\}", css).group(1)
     assert "min-height:0" in re.search(r"\.stage\{([^}]*)\}", css).group(1)
+
+
+def test_panel_measures_its_own_height_from_the_window():
+    """The frame must not depend on an ancestor giving the host a height."""
+    source = PANEL_JS.read_text()
+    assert "_startFit()" in source
+    assert "this.style.height = height" in source
+    # Markers that the fit is scheduled, cleaned up and re-measured.
+    assert 'window.addEventListener("resize", this._fit)' in source
+    assert "this._fitObserver.disconnect()" in source
+    assert "window.innerHeight - rect.top" in source

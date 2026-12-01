@@ -111,7 +111,68 @@ class OttplayPanel extends HTMLElement {
   disconnectedCallback() {
     this._forgetFrame();
     if (this._onMessage) window.removeEventListener("message", this._onMessage);
+    this._stopFit();
     this._started = false;
+  }
+
+  // --- height ------------------------------------------------------------
+
+  /**
+   * Pin the panel to the space between its own top edge and the bottom of the
+   * window.
+   *
+   * Home Assistant wraps a custom panel in `ha-panel-custom`, which has an auto
+   * height, so every percentage or viewport unit below it is measured against
+   * the wrong box and the player collapses into a strip. The host's top edge is
+   * set by the header, not by this element's own height, so measuring from the
+   * window bottom down to that edge is stable and needs no cooperation from the
+   * ancestors.
+   */
+  _fit() {
+    const rect = this.getBoundingClientRect();
+    if (!rect || rect.top < 0) return;
+    const styles = window.getComputedStyle(document.documentElement);
+    const inset = (name) => {
+      const value = parseFloat(styles.getPropertyValue(name));
+      return Number.isFinite(value) ? value : 0;
+    };
+    const bottom = inset("--safe-area-inset-bottom");
+    const height = Math.max(240, Math.round(window.innerHeight - rect.top - bottom));
+    if (height !== this._fitHeight) {
+      this._fitHeight = height;
+      this.style.height = height + "px";
+    }
+  }
+
+  _startFit() {
+    if (this._fitObserver) return;
+    this._fit = this._fit.bind(this);
+    window.addEventListener("resize", this._fit);
+    window.addEventListener("orientationchange", this._fit);
+    if (typeof ResizeObserver === "function" && document.body) {
+      // The header can change height (drawer, mobile toolbar, zoom), which moves
+      // this panel's top edge without a window resize event.
+      this._fitObserver = new ResizeObserver(() => this._fit());
+      this._fitObserver.observe(document.body);
+    }
+    this._fit();
+    // Fonts and the toolbar settle a frame or two after first paint.
+    requestAnimationFrame(() => {
+      this._fit();
+      setTimeout(() => this._fit(), 250);
+    });
+  }
+
+  _stopFit() {
+    if (this._fit) {
+      window.removeEventListener("resize", this._fit);
+      window.removeEventListener("orientationchange", this._fit);
+    }
+    if (this._fitObserver) {
+      this._fitObserver.disconnect();
+      this._fitObserver = null;
+    }
+    this._fitHeight = 0;
   }
 
   // --- start -------------------------------------------------------------
@@ -119,6 +180,7 @@ class OttplayPanel extends HTMLElement {
   _start() {
     if (this._started) return;
     this._started = true;
+    this._startFit();
     const $ = (id) => this.shadowRoot.getElementById(id);
     $("menu").onclick = () =>
       this.dispatchEvent(

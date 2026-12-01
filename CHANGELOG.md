@@ -6,6 +6,13 @@
 
 - Add an **OTTPlay** sidebar panel that lists a player's channels and frames that player's own `/embed/<instance>/` page, so viewing no longer depends on the television. Each framed instance is independent: it keeps its own storage namespace, device identity and profile on the player origin, so it registers as its own device instead of mirroring the TV.
 - Add two optional configuration fields. **Player addresses** maps each player ID to the player's own HTTP(S) origin; **playlist** is an optional M3U URL used only when a player reports no channel catalogue. Both are validated before an entry is created and stored in a canonical form.
+- Size the panel from the window when the hosting element has no height. Home Assistant
+  wraps a custom panel in a container whose height follows its content, so the player frame
+  collapsed into a strip on a real installation even though the stylesheet asked for the
+  viewport. The panel now measures the space between its own top edge and the bottom of the
+  window, re-measuring on resize, rotation and header changes.
+- Serve the panel module under a version query. A reverse proxy in front of Home Assistant may
+  cache the asset by URL, which kept a stale panel in browsers after an upgrade.
 - Frame a player even when it has no catalogue yet. A freshly framed instance has never been
   configured on its own profile, so it reports no channels and the previous build replaced the
   frame with a placeholder. That left no way to configure the instance from Home Assistant, and
