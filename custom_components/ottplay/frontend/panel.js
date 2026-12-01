@@ -18,7 +18,10 @@ const STORAGE_KEY = "ottplay:panel:last:";
 const MAX_CHANNELS = 2000;
 
 const STYLE = `
-  :host{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--primary-background-color,#11191f);color:var(--primary-text-color,#e9eeef);font-family:var(--paper-font-body1_-_font-family,system-ui)}
+  /* Home Assistant's ha-panel-custom is height:auto, so a percentage height
+     collapses to the content and squeezes the frame. Size against the viewport
+     instead, minus the safe-area padding that HA adds around the panel. */
+  :host{display:flex;flex-direction:column;box-sizing:border-box;height:100vh;height:calc(100dvh - var(--safe-area-inset-top,0px) - var(--safe-area-inset-bottom,0px));max-height:100%;min-height:0;background:var(--primary-background-color,#11191f);color:var(--primary-text-color,#e9eeef);font-family:var(--paper-font-body1_-_font-family,system-ui)}
   header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--divider-color,#2a343b)}
   h1{font-size:16px;margin:0;font-weight:600}
   .grow{flex:1}
@@ -26,7 +29,7 @@ const STYLE = `
   button:disabled{opacity:.5;cursor:default}
   button:focus-visible,select:focus-visible,input:focus-visible,iframe:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}
   select,input{min-height:34px;padding:4px 8px;border-radius:7px;border:1px solid var(--divider-color,#44515a);background:var(--card-background-color,#18242b);color:inherit;font:inherit}
-  .body{display:flex;flex:1;min-height:0}
+  .body{display:flex;flex:1 1 0;min-width:0;min-height:0}
   aside{display:flex;flex-direction:column;width:290px;min-width:200px;max-width:44%;border-right:1px solid var(--divider-color,#2a343b);min-height:0}
   .search{padding:8px}
   .search input{width:100%;box-sizing:border-box}
@@ -34,8 +37,8 @@ const STYLE = `
   li button{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:8px 12px;background:none;min-height:40px}
   li button[aria-current="true"]{background:var(--secondary-background-color,#22313a);font-weight:600}
   li small{display:block;opacity:.7;font-size:11px}
-  .stage{position:relative;flex:1;min-height:0;display:flex}
-  iframe{border:0;width:100%;height:100%;flex:1;background:#000}
+  .stage{position:relative;flex:1 1 0;min-width:0;min-height:0;display:flex}
+  iframe{border:0;display:block;width:100%;height:100%;min-height:0;flex:1 1 auto;background:#000}
   .placeholder{margin:auto;padding:24px;max-width:520px;text-align:center;line-height:1.5}
   .placeholder h2{font-size:17px;margin:0 0 8px}
   .hint{font-size:12px;opacity:.75;overflow-wrap:anywhere}
