@@ -141,3 +141,21 @@ def test_a_catalogue_failure_frames_the_player_instead_of_hiding_it():
     tail = source.split(marker, 1)[1][:600]
     # The error path must reach the frame, not stop at a placeholder.
     assert "_showFrame()" in tail
+
+
+def test_panel_fills_the_viewport_instead_of_shrink_wrapping_its_content():
+    """HA's ha-panel-custom is height:auto, so a percentage host height collapses."""
+    style = re.search(r"const STYLE = `(.*?)`;", PANEL_JS.read_text(), re.S)
+    assert style is not None
+    css = style.group(1)
+    host = re.search(r":host\{([^}]*)\}", css)
+    assert host is not None
+    host_rules = host.group(1)
+    # A percentage height resolves against an auto-height ancestor and squeezes
+    # the frame into a short strip, which is the defect this guards.
+    assert not re.search(r"(?:^|;)height:100%", host_rules)
+    assert "100dvh" in host_rules
+    assert "max-height:100%" in host_rules
+    # Flex children must be allowed to shrink below their content size.
+    assert "min-height:0" in re.search(r"\.body\{([^}]*)\}", css).group(1)
+    assert "min-height:0" in re.search(r"\.stage\{([^}]*)\}", css).group(1)
