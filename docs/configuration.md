@@ -106,3 +106,48 @@ Assistant's frontend.
 Removing the integration deletes its HA configuration and entities; it does not
 unregister the player from the controller. Revoke its dedicated operator on the
 controller separately if access is no longer needed.
+
+## Deploying the player itself
+
+The integration is only half of the system. It lists channels and frames a
+player, but it does not ship one. The player is a separate application in the
+`ottplay-foss` repository, built as its own container image and run as its own
+workload next to Home Assistant.
+
+This split is deliberate and cannot be collapsed into a single Home Assistant
+package. An add-on, the only Home Assistant unit that can bundle a service and
+run alongside Core, requires the Supervisor. This installation is Home Assistant
+**Core** (no `hassio` component), so it has no add-on mechanism at all.
+
+What each piece owns:
+
+| Piece | Where it runs | What it owns |
+| --- | --- | --- |
+| `custom_components/ottplay` | Home Assistant config directory | Sidebar panel, WebSocket commands, catalogue reads, config entry |
+| `ottplay-foss` image | Its own Deployment beside Home Assistant | Playback, per-instance profiles and storage, the `/embed/<instance>/` routes |
+| `/ottplay-player.yaml` manifest | Applied with `kubectl` | The Deployment, Service and Ingress for the player |
+
+Keeping them apart is what makes an instance independent: the player keeps its
+own profile and storage namespace on the player origin, so a framed instance
+registers as its own device instead of mirroring the television. Moving playback
+into the Home Assistant process would give up that property.
+
+### Keeping the two halves in step
+
+Two values must agree, and both are validated rather than guessed:
+
+1. **The player address** in the integration's *Player addresses* field must be
+   the player's own origin, reachable from the browser that opens the panel.
+2. **The allowance on the player** must list the exact origin that frames it,
+   passed as one `--embed-ancestor` per origin. At most eight are accepted.
+
+The panel prints the origin it needs. If the frame is blank while the player is
+healthy, compare that line with the player's startup arguments first.
+
+### Reachability is a deployment decision
+
+The player must be reachable from whatever address the browser used to open Home
+Assistant. On a LAN-only installation this is satisfied by a name inside the
+cluster's private DNS zone. Do not publish the player to public DNS to make it
+reachable: that exposes playback and breaks the origin allowance, which is meant
+to describe household origins only.
