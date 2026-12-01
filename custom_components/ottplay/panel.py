@@ -14,9 +14,12 @@ the player's ``--embed-ancestor`` flag; it never guesses or widens it.
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -151,8 +154,6 @@ async def async_setup_panel(hass: HomeAssistant, *, title: str = "OTTPlay") -> N
     """Register static files, the sidebar panel and the WebSocket commands."""
     registry = _registry(hass)
     if not registry.assets_registered:
-        from pathlib import Path
-
         directory = Path(__file__).parent / FRONTEND_DIR
         # Panels need the HTTP component; without it the commands below are still
         # registered, but there is no module or static path to serve.
@@ -175,11 +176,26 @@ async def async_setup_panel(hass: HomeAssistant, *, title: str = "OTTPlay") -> N
         PANEL_NAME,
         sidebar_title=title,
         sidebar_icon="mdi:television",
-        module_url=f"{STATIC_URL_PATH}/panel.js",
+        # The asset is served with no cache headers, but a reverse proxy in front
+        # of Home Assistant may still cache it by URL. The version makes the URL
+        # change with every release, so an upgraded panel is never served from a
+        # stale cache entry.
+        module_url=f"{STATIC_URL_PATH}/panel.js?v={_panel_version()}",
         require_admin=False,
         config={"panel_url": PANEL_URL_PATH},
     )
     registry.panel_registered = True
+
+
+@lru_cache(maxsize=1)
+def _panel_version() -> str:
+    """Return the integration version, or a fixed fallback if it cannot be read."""
+    try:
+        raw = (Path(__file__).parent / "manifest.json").read_text(encoding="utf-8")
+        value = json.loads(raw).get("version")
+    except OSError, ValueError:
+        return "0"
+    return value if isinstance(value, str) and value else "0"
 
 
 async def async_unload_panel(hass: HomeAssistant) -> None:

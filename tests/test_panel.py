@@ -242,9 +242,10 @@ async def test_panel_registration_and_unload_are_symmetric(hass, registry):
         await panel.async_setup_panel(hass, title="OTTPlay")
         custom.async_register_panel.assert_awaited_once()
         assert custom.async_register_panel.call_args.args[1] == panel.PANEL_URL_PATH
-        assert custom.async_register_panel.call_args.kwargs["module_url"] == (
-            panel.STATIC_URL_PATH + "/panel.js"
-        )
+        module_url = custom.async_register_panel.call_args.kwargs["module_url"]
+        # The version query defeats a proxy that caches the asset by URL.
+        assert module_url.startswith(panel.STATIC_URL_PATH + "/panel.js?v=")
+        assert module_url.split("?v=", 1)[1] == panel._panel_version()
         assert ws.async_register_command.call_count == 4
 
         # A second entry must not duplicate the static mount or the sidebar entry.
