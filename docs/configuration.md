@@ -108,6 +108,12 @@ Assistant's frontend.
   control server's `allowed_origins`. Discovery succeeding while pairing returns
   403 means the allowlist is missing that origin; see "Deploying the player
   itself".
+- **Approving the pair:** the waiting screen shows the controller address and an
+  eight-character code. Open that address and type the code; the page approves
+  the one waiting player. It holds no credential, and it refuses a code that two
+  players happen to show, so use `ott approve NAME CODE` in that case. A
+  controller older than this page answers the address with `not found`, which is
+  the sign to update it rather than to retry.
 
 Removing the integration deletes its HA configuration and entities; it does not
 unregister the player from the controller. Revoke its dedicated operator on the
