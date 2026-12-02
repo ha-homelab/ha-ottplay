@@ -131,7 +131,7 @@ What each piece owns:
 | --- | --- | --- |
 | `custom_components/ottplay` | Home Assistant config directory | Sidebar panel, WebSocket commands, catalogue reads, config entry |
 | `ottplay-foss` image | Its own Deployment beside Home Assistant | Playback, per-instance profiles and storage, the `/embed/<instance>/` routes |
-| `/ottplay-player.yaml` manifest | Applied with `kubectl` | The Deployment, Service and Ingress for the player |
+| `deploy/ottplay-player.yaml` or `deploy/docker-compose.yaml` | Applied by the operator | The player's own workload: Deployment/Service/Ingress, or one compose service |
 
 Keeping them apart is what makes an instance independent: the player keeps its
 own profile and storage namespace on the player origin, so a framed instance
@@ -149,6 +149,26 @@ Two values must agree, and both are validated rather than guessed:
 
 The panel prints the origin it needs. If the frame is blank while the player is
 healthy, compare that line with the player's startup arguments first.
+
+### Which installation shapes are supported
+
+This is the same split Frigate uses: an integration plus a separately installed
+engine. The difference is that Frigate also ships an add-on, and an add-on is the
+only unit that can install a service from inside Home Assistant. That unit needs
+the Supervisor.
+
+| Home Assistant runs as | Integration | Player |
+| --- | --- | --- |
+| Home Assistant OS or Supervised | Marketplace or manual copy | Only through an add-on; none is published, so run it elsewhere on the LAN |
+| Core in Docker | Marketplace, HACS custom repository, or unpack the release into `custom_components` | `deploy/docker-compose.yaml` next to the Home Assistant container |
+| Core in Kubernetes | Same | `deploy/ottplay-player.yaml` |
+
+There is no shape in which installing the integration also installs the player.
+Publishing a real add-on would cover OS and Supervised users, but it would not
+change the Docker or Kubernetes story, and it cannot work on Core at all. An
+add-on also has to serve the player under Home Assistant's ingress path, and the
+player loads its assets from absolute paths, so ingress needs base-path work
+before it is honest to advertise.
 
 ### Reachability is a deployment decision
 
