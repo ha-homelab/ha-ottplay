@@ -23,7 +23,7 @@ spec:
         kubernetes.io/hostname: h7
       containers:
         - name: ottplay-player
-          image: 192.168.167.25:5050/ottplay-foss:ha-embed-autodetect
+          image: 192.168.167.25:5050/ottplay-foss:ha-approval-text
           imagePullPolicy: IfNotPresent
           args:
             - ./ottplay-server
