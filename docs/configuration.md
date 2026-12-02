@@ -102,6 +102,12 @@ Assistant's frontend.
   exact origin the panel prints. Mixed HTTP/HTTPS is refused by the browser.
 - **Empty channel list:** the player reported no catalogue. Open the player once
   on its own address, grant `epg_catalog` to the operator token, or set a playlist.
+- **First-run screen cannot find the control server:** the player looks for
+  `_ottplay-ctrl._tcp` through the DNS search domains of the machine it runs on,
+  and the pairing step additionally requires the player's own origin to be in the
+  control server's `allowed_origins`. Discovery succeeding while pairing returns
+  403 means the allowlist is missing that origin; see "Deploying the player
+  itself".
 
 Removing the integration deletes its HA configuration and entities; it does not
 unregister the player from the controller. Revoke its dedicated operator on the
