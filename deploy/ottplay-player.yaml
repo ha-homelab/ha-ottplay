@@ -1,0 +1,124 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ottplay-player
+  namespace: homeassistant
+  labels:
+    app.kubernetes.io/name: ottplay-player
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ottplay-player
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ottplay-player
+    spec:
+      automountServiceAccountToken: false
+      # The image is a single-architecture build for the node that runs it.
+      nodeSelector:
+        kubernetes.io/hostname: h7
+      containers:
+        - name: ottplay-player
+          image: 192.168.167.25:5050/ottplay-foss:ha-embed-settings-edem2
+          imagePullPolicy: IfNotPresent
+          args:
+            - ./ottplay-server
+            - --port
+            - "8080"
+            - --embed-ancestor
+            - https://h7.2560801.xyz
+            - --embed-ancestor
+            - http://10.0.0.58:8123
+            - --embed-ancestor
+            - https://ott-player.k3s.2560801.xyz
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: TZ
+              value: America/Los_Angeles
+          volumeMounts:
+            # The root filesystem is read-only; scratch work needs a writable /tmp.
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ottplay-player
+  namespace: homeassistant
+  labels:
+    app.kubernetes.io/name: ottplay-player
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: ottplay-player
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ottplay-player
+  namespace: homeassistant
+  labels:
+    app.kubernetes.io/name: ottplay-player
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - ott-player.k3s.2560801.xyz
+      secretName: k3s-wildcard-tls
+  rules:
+    - host: ott-player.k3s.2560801.xyz
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ottplay-player
+                port:
+                  number: 8080

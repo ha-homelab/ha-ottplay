@@ -2,6 +2,14 @@
 
 DOMAIN = "ottplay"
 CONF_DEVICES = "devices"
+CONF_EMBED_URLS = "embed_urls"
+CONF_M3U_SOURCE = "m3u_source"
+# An embedded player instance is addressed by a slug the server validates.
+INSTANCE_PATTERN = r"[a-z0-9][a-z0-9_-]{0,31}"
+INSTANCE_MAX = 32
+PANEL_TITLE = "OTTPlay"
+PANEL_DATA_KEY = "ottplay_panel"
+PANEL_CONFIG_KEY = "ottplay_panel_config"
 DEFAULT_SCAN_INTERVAL = 30
 REQUEST_TIMEOUT = 15
 MAX_DEVICES = 64
@@ -42,4 +50,7 @@ REQUIRED_ACTIONS = (
     "playback.previous_channel",
     "playback.next_channel",
     "playback.step_channel",
+    # The sidebar panel reads the player-owned channel catalogue; it never
+    # requests a source URL or provider secret.
+    "epg_catalog",
 ) + tuple("input." + key for key in INPUT_KEYS)
