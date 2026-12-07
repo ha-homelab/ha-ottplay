@@ -1,6 +1,34 @@
 # Changelog
 
-## [0.1.2] - Unreleased
+## [Unreleased]
+
+### Viewing surface
+
+- Add an **OTTPlay** sidebar panel that lists a player's channels and frames that player's own `/embed/<instance>/` page, so viewing no longer depends on the television. Each framed instance is independent: it keeps its own storage namespace, device identity and profile on the player origin, so it registers as its own device instead of mirroring the TV.
+- Add two optional configuration fields. **Player addresses** maps each player ID to the player's own HTTP(S) origin; **playlist** is an optional M3U URL used only when a player reports no channel catalogue. Both are validated before an entry is created and stored in a canonical form.
+- Size the panel from the window when the hosting element has no height. Home Assistant
+  wraps a custom panel in a container whose height follows its content, so the player frame
+  collapsed into a strip on a real installation even though the stylesheet asked for the
+  viewport. The panel now measures the space between its own top edge and the bottom of the
+  window, re-measuring on resize, rotation and header changes.
+- Serve the panel module under a version query. A reverse proxy in front of Home Assistant may
+  cache the asset by URL, which kept a stale panel in browsers after an upgrade.
+- Frame a player even when it has no catalogue yet. A freshly framed instance has never been
+  configured on its own profile, so it reports no channels and the previous build replaced the
+  frame with a placeholder. That left no way to configure the instance from Home Assistant, and
+  a catalogue error hid the player the same way. The panel now frames the validated embed
+  address in both cases and explains why the list is empty.
+- Add the `ottplay/players`, `ottplay/catalog`, `ottplay/search` and `ottplay/panel_config` WebSocket commands. They return catalogue metadata and the embed URL only; the operator token, provider stream URLs and screenshots never reach the browser.
+- Add read-only channel browsing from the player's `epg_catalog` receipt, with a bounded M3U fallback parsed inside Home Assistant. A configured playlist supplies names and numbers; its stream URLs are never proxied or returned.
+- Report the exact Home Assistant origin the player must allow through `--embed-ancestor`. Framing fails closed when the player does not allow that origin, and an HTTPS Home Assistant page will not frame an HTTP player.
+- Reload the frame when the selected player changes, so replies and playback always belong to the instance on screen. A refusal from the player keeps its stable code and now also carries the player's own reason, which the panel shows.
+
+### Compatibility
+
+- `epg_catalog` is added to the documented action grants. A scoped operator token needs that grant for channel lists; administrator tokens already have it. A token without it still works for control and shows an empty channel list.
+- No entity IDs, dashboards or existing entries change. The panel appears after a Home Assistant restart, and one entry unloading no longer removes the sidebar while another entry is still loaded.
+
+## [0.1.2] - 2026-11-30
 
 ### Changed
 
@@ -19,7 +47,9 @@
 
 Install the updated integration through HACS or replace only
 `custom_components/ottplay` with the manual release archive, then restart Home
-Assistant Core. Existing entries, entity IDs and dashboards need no
+Assistant Core. Start each player with `--embed-ancestor <origin>` using the
+origin the panel prints. No new credentials are stored in Home Assistant.
+Existing entries, entity IDs and dashboards need no
 reconfiguration. A configuration-entry reload alone does not load changed Python
 modules. Back up the installed integration before updating.
 
