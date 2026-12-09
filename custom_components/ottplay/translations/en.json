@@ -8,7 +8,9 @@
         "data": {
           "url": "Control server URL",
           "token": "Operator or administrator token",
-          "devices": "Player IDs (blank for administrator discovery)"
+          "devices": "Player IDs (blank for administrator discovery)",
+          "embed_urls": "Player addresses for the sidebar panel (player-id=https://host:port)",
+          "m3u_source": "Optional HTTP(S) playlist for players without a catalogue"
         }
       },
       "reauth_confirm": {
@@ -17,7 +19,9 @@
         "data": {
           "url": "Control server URL",
           "token": "Operator or administrator token",
-          "devices": "Player IDs (blank for administrator discovery)"
+          "devices": "Player IDs (blank for administrator discovery)",
+          "embed_urls": "Player addresses for the sidebar panel (player-id=https://host:port)",
+          "m3u_source": "Optional HTTP(S) playlist for players without a catalogue"
         }
       },
       "reconfigure": {
@@ -26,7 +30,9 @@
         "data": {
           "url": "Control server URL",
           "token": "Operator or administrator token",
-          "devices": "Player IDs (blank for administrator discovery)"
+          "devices": "Player IDs (blank for administrator discovery)",
+          "embed_urls": "Player addresses for the sidebar panel (player-id=https://host:port)",
+          "m3u_source": "Optional HTTP(S) playlist for players without a catalogue"
         }
       }
     },

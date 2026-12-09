@@ -1,0 +1,23 @@
+services:
+  ottplay:
+    # Replace with a build that serves /embed/<instance>/; see README.md.
+    image: ottplay-foss:ha-embed
+    container_name: ottplay-player
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      TZ: America/Los_Angeles
+    # The image sets its own entrypoint and default command, so the binary must
+    # be named again here. Origins are exact and limited to eight.
+    command:
+      - ./ottplay-server
+      - --port
+      - "8080"
+      - --embed-ancestor
+      - http://homeassistant.local:8123
+      - --embed-ancestor
+      - http://192.168.1.10:8123
+    read_only: true
+    tmpfs:
+      - /tmp
