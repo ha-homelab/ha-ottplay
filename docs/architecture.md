@@ -13,6 +13,35 @@ from `inspect` / `doctor` and numeric playback observations. Capabilities determ
 which actions are advertised. Unsupported telemetry remains unknown rather than
 being guessed from a sent command. Offline players cannot stall discovery of others.
 
+## Viewing surface
+
+Two surfaces share one config entry and one client:
+
+- **Control** — the `media_player` and `remote` entities, unchanged: they act on
+  the player through the control server and report its observations.
+- **Viewing** — a `panel_custom` sidebar page that frames each player's own
+  `/embed/<instance>/` route. The frame is an independent player instance with
+  its own storage namespace and device identity, so it never mirrors the TV.
+
+The panel talks to Home Assistant over four WebSocket commands (`players`,
+`catalog`, `search`, `panel_config`) and returns catalogue metadata plus the embed
+URL only. Credentials stay in Home Assistant; a frame gets configuration through
+the player's documented `postMessage` bridge, never through a URL. Framing works
+only when the player's `--embed-ancestor` allowlist contains the HA origin, which
+the panel reports verbatim.
+
+Home Assistant installs no `Content-Security-Policy` on its responses, so framing
+a player needs no permission on the Home Assistant side. The only server-supplied
+framing header, `X-Frame-Options: SAMEORIGIN`, governs who may frame Home
+Assistant. The constraint that matters is the player's own `frame-ancestors`,
+which the panel reports as a single origin. When the Home Assistant page is HTTPS
+and the player is HTTP, the browser refuses the frame before any request; the
+panel detects the mismatch and explains it rather than rendering a blank frame.
+
+The integration deliberately has no `media_source` platform: `async_resolve_media`
+must return a playable stream URL, and this protocol intentionally never exposes
+one. Framing the player's own page is the only honest way to show video.
+
 ## Why this design
 
 **Direct integration:** reuses the installed controller, needs no new daemon,

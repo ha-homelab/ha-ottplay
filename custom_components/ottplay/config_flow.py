@@ -10,7 +10,15 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 
 from .api import AuthError, OttplayClient, OttplayError
-from .const import CONF_DEVICES, DEVICE_ID_PATTERN, DOMAIN, MAX_DEVICES
+from .const import (
+    CONF_DEVICES,
+    CONF_EMBED_URLS,
+    CONF_M3U_SOURCE,
+    DEVICE_ID_PATTERN,
+    DOMAIN,
+    MAX_DEVICES,
+)
+from .links import format_embed_urls, parse_embed_urls, parse_m3u_source
 
 PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
@@ -60,6 +68,11 @@ class OttplayConfigFlow(ConfigFlow, domain=DOMAIN):
             defaults.update(user_input)
             try:
                 devices = parse_devices(user_input.get(CONF_DEVICES, ""))
+                embed_urls = parse_embed_urls(user_input.get(CONF_EMBED_URLS, ""))
+                playlist = parse_m3u_source(user_input.get(CONF_M3U_SOURCE, ""))
+                for device_id in embed_urls:
+                    if not re.fullmatch(DEVICE_ID_PATTERN, device_id):
+                        raise ValueError("Invalid embed player ID")
                 client = OttplayClient(
                     async_get_clientsession(self.hass), user_input[CONF_URL], user_input[CONF_TOKEN]
                 )
@@ -81,6 +94,8 @@ class OttplayConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_URL: client.url,
                     CONF_TOKEN: user_input[CONF_TOKEN],
                     CONF_DEVICES: devices,
+                    CONF_EMBED_URLS: format_embed_urls(embed_urls),
+                    CONF_M3U_SOURCE: playlist,
                 }
                 if entry is not None:
                     return self.async_update_reload_and_abort(
@@ -88,6 +103,7 @@ class OttplayConfigFlow(ConfigFlow, domain=DOMAIN):
                     )
                 return self.async_create_entry(title=f"OTTPlay ({client.url})", data=data)
             except ValueError:
+                # PanelError is a ValueError: both are refused the same way.
                 errors["base"] = "invalid_input"
             except AuthError:
                 errors["base"] = "invalid_auth"
@@ -103,6 +119,8 @@ class OttplayConfigFlow(ConfigFlow, domain=DOMAIN):
                 ): str,
                 vol.Required(CONF_TOKEN): PASSWORD,
                 vol.Optional(CONF_DEVICES, default=ids): str,
+                vol.Optional(CONF_EMBED_URLS, default=defaults.get(CONF_EMBED_URLS, "")): str,
+                vol.Optional(CONF_M3U_SOURCE, default=defaults.get(CONF_M3U_SOURCE, "")): str,
             }
         )
         return self.async_show_form(step_id=step, data_schema=schema, errors=errors)
