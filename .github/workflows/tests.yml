@@ -5,7 +5,7 @@ permissions:
   contents: read
 jobs:
   python:
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/python-ci.yml@8780f05a5f247b0bc847246c7346193d1adf7f3a # main
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/python-ci.yml@59fdf8a865dfc33eaf571af26979277158581edf # main
     with:
       python-version: '3.14'
       install-dependencies: true
