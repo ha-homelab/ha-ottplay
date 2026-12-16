@@ -23,7 +23,13 @@ spec:
         kubernetes.io/hostname: h7
       containers:
         - name: ottplay-player
-          image: 192.168.167.25:5050/ottplay-foss:ha-embed-settings-edem2
+          # Pinned by digest, not by tag. This file named ha-embed-settings-edem2
+          # while the running pod was on ha-home-sheet, and a movable tag under
+          # imagePullPolicy: IfNotPresent is how a deployment ends up on a build
+          # the repository never chose. This one is e112b2e3 (open-ott-play/
+          # ottplay-foss#1296, tag ha-embed-e112b2e3), which streams the XMLTV
+          # ingest instead of holding the whole document in memory.
+          image: 192.168.167.25:5050/ottplay-foss@sha256:82821835e77c263aa50f7b1696930df247469b4390fa41a96752037bd54e5ca4
           imagePullPolicy: IfNotPresent
           args:
             - ./ottplay-server
@@ -41,11 +47,11 @@ spec:
           env:
             - name: TZ
               value: America/Los_Angeles
-            # The player ingests this guide whole on every start and every refresh:
-            # 38.5 MiB gzipped, 368 MiB of XML, 3,132 channels, 667,986 programmes,
-            # ~397 MiB resident afterwards. Unset, the server silently falls back to
-            # this same third-party feed, so the dependency is pinned here to be
-            # visible in review instead of arriving as a built-in default.
+            # The player ingests this guide on every start and every refresh:
+            # 38.5 MiB gzipped, 368 MiB of XML, 3,132 channels, ~667,000
+            # programmes. Unset, the server silently falls back to this same
+            # third-party feed, so the dependency is pinned here to be visible in
+            # review instead of arriving as a built-in default.
             - name: EPG_URLS
               value: http://epg.it999.ru/epg2.xml.gz
           volumeMounts:
@@ -65,20 +71,19 @@ spec:
             initialDelaySeconds: 20
             periodSeconds: 30
             failureThreshold: 3
-          # Measured on the node, not guessed: the guide ingest peaks at 800 MiB
-          # for ~20 s (compressed body + whole decompressed XML + parsed guide
-          # alive at once) and a refresh keeps the previous generation resident
-          # while building the next one, so the peak is roughly 1.2 GiB. The rest
-          # of the time the pod holds ~397 MiB. A 512Mi limit covers the resting
-          # state and kills every guide load, which is what crash-looped this
-          # pod 398 times in 8 days.
+          # Measured on the node with this build, not guessed: ingest and the
+          # refresh that keeps the previous generation resident peak at 345 MiB,
+          # and the pod rests at 170-180 MiB. The build before it peaked at
+          # 1188 MiB and was OOMKilled 399 times against a 512Mi limit; 512Mi now
+          # covers the worst case with ~165 MiB spare for a feed that keeps
+          # growing, and 256Mi requests what the pod actually holds.
           resources:
             requests:
               cpu: 20m
-              memory: 448Mi
+              memory: 256Mi
             limits:
               cpu: 500m
-              memory: 1536Mi
+              memory: 512Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
