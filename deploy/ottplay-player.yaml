@@ -41,6 +41,13 @@ spec:
           env:
             - name: TZ
               value: America/Los_Angeles
+            # The player ingests this guide whole on every start and every refresh:
+            # 38.5 MiB gzipped, 368 MiB of XML, 3,132 channels, 667,986 programmes,
+            # ~397 MiB resident afterwards. Unset, the server silently falls back to
+            # this same third-party feed, so the dependency is pinned here to be
+            # visible in review instead of arriving as a built-in default.
+            - name: EPG_URLS
+              value: http://epg.it999.ru/epg2.xml.gz
           volumeMounts:
             # The root filesystem is read-only; scratch work needs a writable /tmp.
             - name: tmp
@@ -58,13 +65,20 @@ spec:
             initialDelaySeconds: 20
             periodSeconds: 30
             failureThreshold: 3
+          # Measured on the node, not guessed: the guide ingest peaks at 800 MiB
+          # for ~20 s (compressed body + whole decompressed XML + parsed guide
+          # alive at once) and a refresh keeps the previous generation resident
+          # while building the next one, so the peak is roughly 1.2 GiB. The rest
+          # of the time the pod holds ~397 MiB. A 512Mi limit covers the resting
+          # state and kills every guide load, which is what crash-looped this
+          # pod 398 times in 8 days.
           resources:
             requests:
               cpu: 20m
-              memory: 64Mi
+              memory: 448Mi
             limits:
               cpu: 500m
-              memory: 512Mi
+              memory: 1536Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
