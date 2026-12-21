@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.3] - Unreleased
+
+### Changed
+
+- ci: render the toolkit pin at f10f62fe (#133)
+- chore(deps): update github actions and reusable workflows (#129)
+- ci: render the toolkit pin at e8b0536b (#130)
+
+### Upgrade
+
+TODO(release-owner)
+
+### Security
+
+TODO(release-owner)
+
 ## [Unreleased]
 
 ### Viewing surface
