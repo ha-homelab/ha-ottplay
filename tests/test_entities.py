@@ -37,7 +37,7 @@ def test_observed_media(coordinator, snapshot):
         Feature.TURN_ON | Feature.TURN_OFF | Feature.STOP | Feature.VOLUME_MUTE
     )
     assert entity.media_title is None
-    assert entity.device_info["sw_version"] == "1.1.56"
+    assert entity.device_info.sw_version == "1.1.56"
     coordinator.async_set_updated_data({"test-player": None})
     assert not entity.available and entity.state is None
     assert entity.supported_features == 0 and entity.volume_level is None
