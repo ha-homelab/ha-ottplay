@@ -206,8 +206,9 @@ def publish(unevaluated: tuple[str, ...]) -> None:
         try:
             with open(summary, "a", encoding="utf-8") as handle:  # noqa: PTH123
                 handle.write("\n" + line + "\n")
-        except OSError:
-            pass
+        except OSError as exc:
+            # Summary output is best-effort; do not fail the release gate for this.
+            print(f"warning: could not append to GITHUB_STEP_SUMMARY: {exc}", file=os.sys.stderr)
     # A fully green release declares nothing: an empty value is the absence of
     # unevaluated legs, while the count text belongs on the summary and on a
     # non-empty tuple only.
