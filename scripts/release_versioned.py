@@ -895,22 +895,22 @@ def record_source_absences(run_id: object, absent: tuple[str, ...]) -> str:
         try:
             with Path(summary).open("a", encoding="utf-8") as handle:
                 handle.write("\n" + line + "\n")
-        except OSError as exc:
-            print(f"warning: failed to append source absence summary to {summary}: {exc}", file=sys.stderr)
+        except OSError:
+            pass
     output = os.environ.get("GITHUB_OUTPUT")
     if output:
         try:
             with Path(output).open("a", encoding="utf-8") as handle:
                 handle.write("source_unevaluated=" + line + "\n")
-        except OSError as exc:
-            print(f"warning: failed to write source_unevaluated output to {output}: {exc}", file=sys.stderr)
+        except OSError:
+            pass
     environment = os.environ.get("GITHUB_ENV")
     if environment:
         try:
             with Path(environment).open("a", encoding="utf-8") as handle:
                 handle.write("SOURCE_UNEVALUATED_JOBS=" + line + "\n")
-        except OSError as exc:
-            print(f"warning: failed to write SOURCE_UNEVALUATED_JOBS to {environment}: {exc}", file=sys.stderr)
+        except OSError:
+            pass
     return line
 
 
